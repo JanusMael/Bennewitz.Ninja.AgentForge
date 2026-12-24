@@ -5,3 +5,5 @@ packages/
 *.user
 .vs/
 .idea/
+# What PublicSurfaceBaselineTests writes beside a baseline that no longer matches.
+*.txt.actual

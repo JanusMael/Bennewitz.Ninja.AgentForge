@@ -235,7 +235,7 @@ interface Bennewitz.Ninja.AgentForge.Sdk.IAgentConfigClient implements System.ID
     System.Void SetValue<T>(System.String path, T value, Bennewitz.Ninja.AgentForge.Core.Settings.ConfigScope scope)
     T GetEffective<T>(System.String path)
     event System.EventHandler<Bennewitz.Ninja.AgentForge.Sdk.ClientChangedEventArgs> Changed
-class Bennewitz.Ninja.AgentForge.Sdk.Internal.LazyReadOnlyList<T> [sealed] implements System.Collections.Generic.IEnumerable<T>, System.Collections.Generic.IReadOnlyCollection<T>, System.Collections.Generic.IReadOnlyList<T>, System.Collections.IEnumerable
+class Bennewitz.Ninja.AgentForge.Sdk.LazyReadOnlyList<T> [sealed] implements System.Collections.Generic.IEnumerable<T>, System.Collections.Generic.IReadOnlyCollection<T>, System.Collections.Generic.IReadOnlyList<T>, System.Collections.IEnumerable
     .ctor(System.Func<System.Collections.Generic.IReadOnlyList<T>> materialize)
     System.Collections.Generic.IEnumerator<T> GetEnumerator()
     System.Int32 Count { get; }

@@ -24,6 +24,10 @@ Since the import:
 
 - `RawReferenceTests` holds that nothing under `src/` references `AgentForge.Sdk.Raw`. ClaudeForge's
   `AssemblyLayeringTests` checked that, and it did not move.
+- `LazyReadOnlyList<T>` moved from `Bennewitz.Ninja.AgentForge.Sdk.Internal` to
+  `Bennewitz.Ninja.AgentForge.Sdk`, before a release makes that a breaking change. ⚠ ClaudeForge's
+  `HooksAccessor`, `MarketplacesAccessor`, `PermissionsAccessor` and `EnabledPluginsAccessor` change
+  their `using` when it takes the package.
 
 ### What was carried from ClaudeForge's build
 
@@ -73,8 +77,6 @@ ClaudeForge: a change to them is made here.
 
 ## Before the first release
 
-- **`LazyReadOnlyList<T>` is public in a namespace called `Sdk.Internal`.** Decided 2026-12-24: it moves
-  to `Bennewitz.Ninja.AgentForge.Sdk` before the first nuget.org release, while that breaks nobody.
 - **Five persisted strings in `AgentForge.Core` name Claude on purpose**, so that old exports still
   read: `includesClaudeCode`, `includesClaudeDesktop`, `ClaudeCode` and `ClaudeDesktop` in
   `ExportManifest.cs`, and `_claudeforge_sanitization_error` in `BackupJsonContext.cs`. They are not

@@ -1,6 +1,6 @@
 using System.Collections;
 
-namespace Bennewitz.Ninja.AgentForge.Sdk.Internal;
+namespace Bennewitz.Ninja.AgentForge.Sdk;
 
 /// <summary>
 /// Lazy snapshot list returned by every Sdk accessor.
