@@ -1,0 +1,48 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- Off, unlike the template. On, `dotnet pack` writes every pinned transitive package into the
+         .nuspec as a direct dependency, so three of the packages here listed ones their projects do
+         not reference, permanently for each published version. ⚠ So a pin below reaches only the
+         projects that reference the package; it does not raise a transitive version. -->
+    <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <ItemGroup Label="Versioning">
+    <PackageVersion Include="Bennewitz.Ninja.AutoVersioning" Version="2026.4.1202" />
+  </ItemGroup>
+
+  <ItemGroup Label="Analysis">
+    <!-- Microsoft.VisualStudio.Threading.Analyzers, for two of its rules; Directory.Build.props
+         says which and turns the rest off. -->
+    <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" />
+    <!-- Bennewitz.Ninja.CodeQuality, every rule at its default; Directory.Build.props says why. A
+         move here can bring new rules, so a raise is built before it lands. -->
+    <PackageVersion Include="Bennewitz.Ninja.CodeQuality" Version="2026.4.1212" />
+  </ItemGroup>
+
+  <ItemGroup Label="Libraries">
+    <!-- What the packages ship against, so each is a floor every consumer inherits. ClaudeForge is
+         one: a raise here is the same raise there, and going above its pin is NU1605 in its
+         restore. -->
+    <PackageVersion Include="Avalonia" Version="12.2.2" />
+    <PackageVersion Include="Bennewitz.Ninja.AppServices" Version="2026.4.1210" />
+    <PackageVersion Include="Bennewitz.Ninja.AppServices.Abstractions" Version="2026.4.1210" />
+    <PackageVersion Include="Bennewitz.Ninja.JsonC" Version="2026.4.1031" />
+    <PackageVersion Include="Bennewitz.Ninja.ScopedEditors.Abstractions" Version="2026.4.1116" />
+    <PackageVersion Include="Bennewitz.Ninja.ScopedEditors.Avalonia" Version="2026.4.1116" />
+    <PackageVersion Include="Bennewitz.Ninja.ScopedEditors.ViewModels" Version="2026.4.1116" />
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="JsonSchema.Net" Version="9.7.3" />
+    <PackageVersion Include="Serilog" Version="4.4.2" />
+  </ItemGroup>
+
+  <ItemGroup Label="Testing">
+    <!-- xunit.v3 on Microsoft.Testing.Platform — see global.json. The VSTest bridge packages are
+         deliberately absent, and so is TrxReport: nothing asks for a .trx, and it would have to
+         match the platform version xunit takes on every bump. -->
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="Bennewitz.Ninja.AssemblyQuality" Version="2026.4.1126" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
+  </ItemGroup>
+</Project>

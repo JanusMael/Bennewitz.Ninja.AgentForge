@@ -1,0 +1,107 @@
+# AGENTS.md — Bennewitz.Ninja.AgentForge
+
+> For anyone changing this repository, human or agent. The invariants a change must not break, the
+> commands, and the checklists for recurring work. Each top-level directory has an `AGENTS.md` of
+> its own for what only its files show. Work state is [`PROGRESS.md`](PROGRESS.md). What every
+> repository in this family carries, and how it is checked, is prescribed in
+> [`docs/repository-conventions.md`](https://github.com/JanusMael/Bennewitz.Ninja.Templates/blob/main/docs/repository-conventions.md)
+> in Bennewitz.Ninja.Templates.
+
+## What this repository is
+
+Product-neutral libraries for apps that edit the configuration of AI coding agents, shipped as six
+packages named `Bennewitz.Ninja.AgentForge.*`; `README.md` says what each holds. ClaudeForge is the
+main consumer. The code was developed there until this repository was made from it, and references in
+comments to `plans/00008`, `plans/00010` or `plans/00011` are to ClaudeForge's plans.
+
+## Layout
+
+| Directory | What it holds |
+|---|---|
+| `src/` | The shipped projects. Every one is packable and declared in a package list |
+| `tests/` | The test projects, including the packaging guards and the architecture guards |
+| `scripts/` | File-based apps: `assert-packages.cs`, `release-target.cs` and `repo-conventions.cs` |
+| `docs/` | `publishing.md`, the release runbook |
+| `.github/` | The workflows, `repository.json`, and the pointer for tools that read `.github/` |
+
+## Invariants
+
+| Invariant | Failure if broken | Guarded by |
+|---|---|---|
+| Every packable project's id is in exactly one of `packages.push` and `packages.local` | A package nobody chose is published, permanently | `PackagingTests`; `scripts/assert-packages.cs`; the release step `Assert packed matches declared` |
+| The release pushes the ids `scripts/release-target.cs` resolves from `packages.push`, or from the tagged family, and never globs `*.nupkg` | A new packable project is published by the next tag | `.github/workflows/release.yml`, steps `Resolve what this release publishes` and `Push to NuGet.org`; `repo-conventions check` |
+| Where `.github/repository.json` declares families, each family's packages carry its README, `docs/<stem>.md`, and its `AssemblyProduct` | nuget.org shows the repository's README on the family's page, and its assemblies name another product, permanently | `FamilyReadme` in each project, packed by the root `Directory.Build.props`; `repo-conventions check`; `scripts/assert-packages.cs --family` |
+| The README each package of `packages.push` carries links only absolutely, whatever the file is called | It is the package's page on nuget.org, where a relative link resolves against nuget.org and goes nowhere, permanently for that version | `scripts/assert-packages.cs`, in CI's `pack` job and the release |
+| Every shipped assembly declares itself trimmable | A consumer's trimmed publish keeps it whole and outside its trim analysis, and says nothing | `src/Directory.Build.props`; `TrimmableTests` |
+| Packages resolve from nuget.org only | A second source added later silently starts supplying packages | `NuGet.config`, `packageSourceMapping` |
+| Versions are pinned centrally | Two projects drift to different versions of one dependency | `Directory.Packages.props` |
+| Nothing under `src/` names an agent product, embeds its data or builds its scope ladder | Another agent's app inherits Claude's rules | `ProductNeutralityTests`, in `AgentForge.AvaloniaUI.Shell.Tests`; its list of persisted strings is the only exemption |
+| `AgentForge.Sdk` exposes no JSON type | Its consumers come to depend on a serializer's types | `BNCQ1002` in the build; `BNAQ1002` in `AssemblyQualityTests` |
+| Nothing under `src/` references `AgentForge.Sdk.Raw` | The JSON it exposes reaches consumers who did not ask for it | Review. ⚠ No test here |
+| The public surface matches its baselines | A breaking change ships unnoticed | `PublicSurfaceBaselineTests`, against `PublicSurface/*.txt` |
+| Internals are granted outside this repository only to the ClaudeForge test assemblies in `tests/Shared/AgentForgeExternalFriends.cs` | A product compiles against members no baseline or version covers | `ExternalGrantsTests`; `BNAQ1005` in `AssemblyQualityTests` |
+| A dependency pin is never above ClaudeForge's | ClaudeForge's restore fails with `NU1605`. A raise here is the same raise there | Review; ClaudeForge's build |
+| The archives in `tests/AgentForge.Core.Tests/Fixtures` are never regenerated | A regenerated archive round-trips with itself and no longer proves that old backups restore | `BackupArchiveCompatibilityTests` reads them |
+| Warnings are errors | A warning ships | `Directory.Build.props`; `ci.yml` builds with `-warnaserror` |
+| The version is the tag, `vYYYY.Q.MMDD`, or `<family>/vYYYY.Q.MMDD` where `.github/repository.json` declares families | The package and the tag disagree. A published version can never be replaced | `scripts/release-target.cs`, run by `release.yml` before anything is built |
+| A release's version is never below the newest nuget.org lists for one of its ids, unless nuget.org already lists it (a re-run, whose push is skipped) | nuget.org takes the lower version without a word, and it is permanent | `scripts/release-target.cs resolve`, which reads nuget.org's flat container and refuses when it cannot |
+| `NUGET_USER` is a repository **variable**, not a secret | A masked value hides why a trusted-publishing login fails | `release.yml`, step `Refuse to release without NUGET_USER` |
+| The repository meets the family conventions | Documentation or settings go missing unnoticed | `scripts/repo-conventions.cs`, run by CI |
+
+## Commands
+
+```bash
+dotnet build AgentForge.slnx -c Release -warnaserror
+dotnet test --solution AgentForge.slnx
+dotnet pack AgentForge.slnx -c Release --output ./packages/Release
+dotnet run scripts/assert-packages.cs -- ./packages/Release
+dotnet run scripts/release-target.cs -- resolve --event push --ref v<version>
+dotnet run --file scripts/repo-conventions.cs -- check
+dotnet run --file scripts/repo-conventions.cs -- grants
+```
+
+- Tests run on Microsoft.Testing.Platform (`global.json`), so `dotnet test` takes `--solution` and
+  rejects VSTest-only switches such as `--nologo`.
+- Write `-p:` rather than `/p:`: Git Bash on Windows rewrites a leading-slash argument into a path.
+
+## Checklists
+
+**Adding a package**
+1. Add the project under `src/`.
+2. Add its id to `packages.push`, or to `packages.local` with the reason as a comment above it.
+3. Widen the trusted-publishing policy's glob on nuget.org to cover a new `packages.push` id; see
+   `docs/publishing.md`.
+4. Add it to the package table in `README.md`, and record it in `PROGRESS.md`.
+
+**Adding, removing or renaming a project:** run `repo-conventions grants`, which rewrites
+`AssemblyInfo.InternalsVisibleTo.cs`: every project grants its internals to every assembly this
+repository builds, so `internal` means solution-internal and what no other assembly may reach is
+`private`. Never declare a grant in a project; grants to another repository go in
+`AssemblyInfo.InternalsVisibleTo.External.cs`, by assembly name. A project that must stay out sets
+`<SolutionFriendGrants>false</SolutionFriendGrants>`. CI fails on a stale list or a stray grant.
+
+**Adding a top-level directory:** give it an `AGENTS.md` and a `CLAUDE.md` containing `@AGENTS.md`,
+or exempt it in `.github/repository.json` under `undocumented`, with the reason. CI fails until
+one of the two is done.
+
+**Releasing:** `docs/publishing.md`.
+
+**Avalonia and drivable-UI lessons go to XamlQuality.** `docs/avalonia-gotchas.md` and
+`docs/ai-drivable-ui.md` in
+[JanusMael/Bennewitz.Ninja.Inspections](https://github.com/JanusMael/Bennewitz.Ninja.Inspections)
+are the one living copy of each. Send a new finding or a correction to the XamlQuality session by
+message, with the versions and the measurement or source behind it, or open an issue there when no
+session is running. Keep no copy here.
+
+**Reading an upstream library's source:** read a checkout, not single files fetched through
+`gh api`. Copy `reference/` from
+[Bennewitz.Ninja.Templates](https://github.com/JanusMael/Bennewitz.Ninja.Templates/tree/main/reference),
+list the sources in its `sources.json`, and add `/reference/src` to `.gitignore`; its `README.md`
+says the rest, and
+[Reading upstream sources](https://github.com/JanusMael/Bennewitz.Ninja.Templates/blob/main/docs/repository-conventions.md#reading-upstream-sources)
+the rules `check` holds it to.
+
+**Every change:** update `PROGRESS.md` in the same commit. Commits are Conventional Commits. A
+line it logs is in the family's form, `[Area.Kind] key=value`, as
+[Log lines](https://github.com/JanusMael/Bennewitz.Ninja.Templates/blob/main/docs/repository-conventions.md#log-lines)
+prescribes.

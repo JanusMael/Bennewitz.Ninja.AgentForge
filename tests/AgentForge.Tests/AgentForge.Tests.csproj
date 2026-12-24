@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Framework packages, IsTestProject and OutputType all come from tests/Directory.Build.props. -->
+  <ItemGroup>
+    <!-- All six, so TrimmableTests finds every shipped assembly in this output. -->
+    <ProjectReference Include="..\..\src\AgentForge.Abstractions\AgentForge.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\AgentForge.Artifacts\AgentForge.Artifacts.csproj" />
+    <ProjectReference Include="..\..\src\AgentForge.AvaloniaUI.Shell\AgentForge.AvaloniaUI.Shell.csproj" />
+    <ProjectReference Include="..\..\src\AgentForge.Core\AgentForge.Core.csproj" />
+    <ProjectReference Include="..\..\src\AgentForge.Sdk\AgentForge.Sdk.csproj" />
+    <ProjectReference Include="..\..\src\AgentForge.Sdk.Raw\AgentForge.Sdk.Raw.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The one list of assemblies outside this repository that may be granted internals, shared
+         with AgentForge.AvaloniaUI.Shell.Tests' BNAQ1005 test. -->
+    <Compile Include="../Shared/AgentForgeExternalFriends.cs" Link="Shared/AgentForgeExternalFriends.cs" />
+  </ItemGroup>
+</Project>

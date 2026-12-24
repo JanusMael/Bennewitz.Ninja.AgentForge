@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>Bennewitz.Ninja.AgentForge.Core.Tests</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- The product that is not Claude, for the neutral engines' tests (plans/00008 step 5).
+             LINKED, like the grants above, so Core's and Sdk's tests share one definition. -->
+        <Compile Include="../Shared/NeutralTestProduct.cs" Link="Shared/NeutralTestProduct.cs"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\AgentForge.Core\AgentForge.Core.csproj"/>
+    </ItemGroup>
+
+    <!--
+        Frozen backup archives, restored by BackupArchiveCompatibilityTests.
+
+        ⛔ These are BINARY FIXTURES and must never be regenerated to make a test pass. Each one
+        was minted by the shipped engine at a known layout; regenerating one against a changed
+        layout makes it round-trip with itself and proves nothing, which is exactly how a backup
+        tool loses people's data.
+    -->
+    <ItemGroup>
+        <Content Include="Fixtures\**\*.zip" CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
+
+    <!--
+        OpenCode's schemas as frozen test data, read through BundledProduct.OpenCodeFixtures.
+        They left Core's manifest in plans/00008 step 7 (decision 8) and nothing refreshes them:
+        they are real-world shapes for the tree builder and the overlay merge, not a product's
+        bundled copy. The parked OpenCodeForge branch keeps the live ones.
+    -->
+    <ItemGroup>
+        <EmbeddedResource Include="Fixtures\OpenCode\*.json"/>
+    </ItemGroup>
+</Project>

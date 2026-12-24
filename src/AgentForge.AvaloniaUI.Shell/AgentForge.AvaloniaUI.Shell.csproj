@@ -1,0 +1,71 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Library</OutputType>
+        <IsPackable>true</IsPackable>
+        <PackageId>Bennewitz.Ninja.AgentForge.AvaloniaUI.Shell</PackageId>
+        <!-- plans/00010 decision 6: BNCQ1002 is off in this project.
+             Its editors load and store settings values, and a settings value is a JsonNode (see
+             AgentForge.Core); a wrapper type here would only move the binding one hop. -->
+        <NoWarn>$(NoWarn);BNCQ1002</NoWarn>
+        <!-- plans/00011 decision 14: every AgentForge package ships XML documentation, so
+             nuget.org consumers get the doc comments this source already carries. CS1591 is
+             off, as in AgentForge.Sdk and AgentForge.Artifacts: the file is emitted from what
+             is documented today, and an undocumented public member is not a build error. CS1573
+             (a parameter left out where its siblings are documented) is the same gap one level
+             down. A broken cref or paramref is NOT suppressed: that is a wrong document. -->
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+        <RootNamespace>Bennewitz.Ninja.AgentForge.AvaloniaUI.Shell</RootNamespace>
+        <AssemblyName>AgentForge.AvaloniaUI.Shell</AssemblyName>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <Description>
+            The product-neutral half of the desktop shell: chrome and services a
+            configuration editor needs regardless of which agent product it edits.
+            Phase 5 of the OpenCodeForge plan moves pieces here in slices, each
+            parameterised on the way through rather than merely relocated.
+
+            Nothing here may name a product. The rule is enforced, not merely
+            documented: AssemblyLayeringTests fails the build if any AgentForge.*
+            project gains a reference to ClaudeForge.* or OpenCode.*, checking both
+            the ProjectReference graph and the compiled assembly references.
+        </Description>
+    </PropertyGroup>
+
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia" />
+        <PackageReference Include="CommunityToolkit.Mvvm" />
+    </ItemGroup>
+
+    <!-- plans/00005: the editor and service libraries are external nuget.org packages, split out of
+         this repository. ⚠ This project is PACKABLE: every reference here becomes a dependency of
+         its published package, so it lists only what its source actually uses. All are neutral
+         libraries with no product knowledge, so the layering rule is unaffected. -->
+    <ItemGroup>
+        <!-- NavigationNodeViewModel, used by deep-path resolution. -->
+        <PackageReference Include="Bennewitz.Ninja.ScopedEditors.ViewModels" />
+        <!-- The editor abstractions the adapters implement: IEditorWorkspace, IEditorScope,
+             IEditorValue, IEditorSchema, IDangerClassifier, AppSeverity. -->
+        <PackageReference Include="Bennewitz.Ninja.ScopedEditors.Abstractions" />
+        <!-- BytesToHumanReadableConverter.Format: the Backup page renders archive sizes with the
+             formatter every other size in the apps uses.
+             ⚠ Re-implementing it here instead would put a second byte-rounding rule in the
+             codebase, and the two would drift in the decimal place nobody checks. -->
+        <PackageReference Include="Bennewitz.Ninja.ScopedEditors.Avalonia" />
+        <!-- The service contracts: IDialogService, IShareService, ShareOutcome, and ISaveChangesPrompt,
+             the dialog-service seam the save view-model implements. -->
+        <PackageReference Include="Bennewitz.Ninja.AppServices.Abstractions" />
+        <!-- ShellLauncher.Instance, for Reveal in file manager on the Backup page. The one reason
+             this library depends on a concrete service rather than only its contract. -->
+        <PackageReference Include="Bennewitz.Ninja.AppServices" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Search matches against schema shapes: SchemaSearchResult (Sdk) is what a
+             product's client hands back for a query, and SchemaNode (Core, pulled in
+             transitively) is what a settings-group page exposes. Both are neutral
+             AgentForge.* types describing a config schema, not a product. -->
+        <ProjectReference Include="..\AgentForge.Sdk\AgentForge.Sdk.csproj" />
+    </ItemGroup>
+
+</Project>

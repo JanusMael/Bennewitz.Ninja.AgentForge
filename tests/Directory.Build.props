@@ -1,0 +1,35 @@
+<Project>
+  <!-- MSBuild applies only the CLOSEST Directory.Build.props, so the repository root's settings
+       have to be imported explicitly. Without this line every test project silently loses the
+       root's TargetFramework, nullable settings and AutoVersioning reference — and nothing says
+       so, because the defaults it falls back to still compile. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- xunit v3 test projects are executables. -->
+    <OutputType>Exe</OutputType>
+    <!-- Run directly, a test executable is then a Microsoft.Testing.Platform app too, rather than
+         xUnit's native console runner, which takes other switches. -->
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+    <!-- A test project's own missing XML docs are noise. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <!-- FakeTimeProvider: a clock tests advance by hand, so anything on a TimeProvider
+         (StatusController's auto-clear) is deterministic without sleeping or pumping a dispatcher. -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <!-- MessageAssert, OrdinalAssert and the DoNotParallelize collection: one emitted file, linked
+         into every test project. It is written by the `emit-helpers` verb of Bennewitz.Ninja.Templates'
+         scripts/mstest-to-xunit.cs, so never edit it by hand. New tests use xUnit's Assert. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Shared/MessageAssert.cs" Link="Shared/MessageAssert.cs" />
+    <Using Include="Bennewitz.Ninja.Testing" />
+  </ItemGroup>
+</Project>

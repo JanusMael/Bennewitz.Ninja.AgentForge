@@ -1,0 +1,22 @@
+{
+  "description": "Libraries for building apps that edit the configuration of AI coding agents: layered JSON settings, schema validation, backup and restore, artifact discovery, and an Avalonia shell. Ships as Bennewitz.Ninja.AgentForge.* packages.",
+  "homepage": "",
+  "topics": [
+    "ai-agents",
+    "avalonia",
+    "configuration",
+    "csharp",
+    "dotnet",
+    "json-schema",
+    "nuget"
+  ],
+  "requiredChecks": [
+    "build (ubuntu-latest)",
+    "build (windows-latest)",
+    "build (macos-latest)",
+    "pack",
+    "conventions"
+  ],
+  "content": [],
+  "undocumented": {}
+}

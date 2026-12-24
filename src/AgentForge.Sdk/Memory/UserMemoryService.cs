@@ -1,0 +1,401 @@
+using System.Security;
+using Bennewitz.Ninja.AgentForge.Artifacts;
+
+namespace Bennewitz.Ninja.AgentForge.Sdk.Memory;
+
+/// <summary>
+/// Tier 1 user-memory file inventory. Resolves the inventory sources an
+/// <see cref="IArtifactLayout"/> declares — a product's locations, expressed as an ordered
+/// <see cref="IArtifactSource"/> list — and stats them into an unsorted list of
+/// <see cref="UserMemoryFile"/> entries. Tolerant of missing directories, unreadable files, and
+/// broken symlinks — never throws on enumeration.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A client with no layout has no inventory: <see cref="IAgentConfigClient.SnapshotUserMemoryFiles"/>
+/// returns an empty list for it rather than another product's files.
+/// </para>
+/// <para>
+/// ⭐ <b>Discovery moved out; stat-and-shape stayed.</b> <see cref="ArtifactRef"/> carries a
+/// location and nothing else — no size, no timestamp, no subtitle — because enumeration has to stay
+/// cheap enough for a profile with hundreds of skill files. So this service still owns everything
+/// below: it stats each declared location and reads a bounded head for the subtitle. That division
+/// is what lets the same source list serve a second product without dragging Claude's row shape
+/// along with it.
+/// </para>
+/// <para>
+/// File reads are lazy: <see cref="ReadAsync"/> opens a single file on
+/// demand. The enumeration phase only stats the file (size + last-write +
+/// optional first-line subtitle) so populating the page is fast even with
+/// hundreds of skill / agent files.
+/// </para>
+/// </remarks>
+public static class UserMemoryService
+{
+    /// <summary>
+    /// Enumerate every Tier 1 file the layout declares.
+    /// </summary>
+    /// <param name="layout">Where this product's files live.</param>
+    /// <param name="projectRoot">
+    /// The open project's root, or <see langword="null"/> when none is open — in that case the
+    /// layout's project sources contribute zero entries.
+    /// </param>
+    public static IReadOnlyList<UserMemoryFile> SnapshotFiles(
+        IArtifactLayout layout, string? projectRoot = null)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+
+        IReadOnlyList<CategorisedArtifactSource> sources = layout.InventorySources(projectRoot);
+
+        // SourceId → source, built from the same list that is about to be resolved, so the two
+        // cannot drift. An ArtifactRef carries no category by design — see the remarks on
+        // CategorisedArtifactSource for why it cannot be recovered from the entry alone.
+        Dictionary<string, CategorisedArtifactSource> bySource =
+            sources.ToDictionary(s => s.Source.Id, StringComparer.Ordinal);
+
+        List<UserMemoryFile> results = [];
+        foreach (ResolvedArtifact artifact in ArtifactResolver.Resolve(sources.Select(s => s.Source)))
+        {
+            // ⚠ EVERY entry, not just the winner. Resolution groups two declarations of one name
+            // into a chain — the user's CLAUDE.md and the project's, the user's settings.json and
+            // the project's — and this inventory lists both, because it is a browsable list of
+            // files on disk rather than a statement about which one wins.
+            foreach (ArtifactRef entry in artifact.Entries)
+            {
+                CategorisedArtifactSource source = bySource[entry.SourceId];
+                UserMemoryFile? file = TryBuildEntry(entry.Location, source.Category);
+                if (file is null)
+                {
+                    continue;
+                }
+
+                results.Add(DisplayNamed(file, entry, source));
+            }
+        }
+
+        return results;
+    }
+
+    /// <summary>
+    /// Name a row. A configuration row takes the file name as declared (extension intact, unlike
+    /// <see cref="ResolveDisplayName"/>, which would render every entry there as a bare
+    /// "settings" / "mcp"); any row then takes its source's suffix, so two same-named files from
+    /// different sources are distinguishable inside one group.
+    /// </summary>
+    /// <remarks>
+    /// ⭐ The suffix is DERIVED from the source rather than hand-written per file, which is what
+    /// makes it impossible for a further file in a suffixed source to be added without it.
+    /// </remarks>
+    private static UserMemoryFile DisplayNamed(
+        UserMemoryFile file, ArtifactRef entry, CategorisedArtifactSource source)
+    {
+        string name = source.Category == UserMemoryCategory.Configuration ? entry.Name : file.DisplayName;
+        return source.Category == UserMemoryCategory.Configuration || source.NameSuffix.Length > 0
+            ? file with { DisplayName = name + source.NameSuffix }
+            : file;
+    }
+
+    /// <summary>
+    /// Read the full text of a Tier 1 file. Returns <see langword="null"/>
+    /// when the file no longer exists OR when the read failed (permission
+    /// denied / IO error / cancellation). The caller's UI should fall back
+    /// to "(file no longer available)" rather than crashing.
+    /// </summary>
+    public static async Task<string?> ReadAsync(string absolutePath, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(absolutePath) || !File.Exists(absolutePath))
+        {
+            return null;
+        }
+
+        try
+        {
+            return await File.ReadAllTextAsync(absolutePath, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            return null;
+        }
+    }
+
+    // ── Helpers ────────────────────────────────────────────────────────────
+
+    private static UserMemoryFile? TryBuildEntry(string path, UserMemoryCategory category)
+    {
+        try
+        {
+            FileInfo fi = new(path);
+            if (!fi.Exists)
+            {
+                return null;
+            }
+
+            return new UserMemoryFile(
+                AbsolutePath: fi.FullName,
+                Category: category,
+                DisplayName: ResolveDisplayName(fi, category),
+                SizeBytes: fi.Length,
+                LastWriteUtc: fi.LastWriteTimeUtc,
+                Subtitle: ReadFirstNonEmptyLine(fi.FullName));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Pick the human-friendly display name for an entry.  For most categories
+    /// the file's own bare name (without extension) is the right answer —
+    /// <c>my-rule.md</c> → <c>my-rule</c>.  Skills are an exception: every
+    /// skill's text file is named exactly <c>SKILL.md</c>, with the actual
+    /// skill name carried by the parent directory
+    /// (<c>~/.claude/skills/&lt;skill-name&gt;/SKILL.md</c>).  Without this
+    /// branch, every skill row in the inventory would render as the literal
+    /// "SKILL", giving zero per-row identity.
+    /// </summary>
+    private static string ResolveDisplayName(FileInfo fi, UserMemoryCategory category)
+    {
+        if (category == UserMemoryCategory.Skill)
+        {
+            string? parentName = fi.Directory?.Name;
+            if (!string.IsNullOrWhiteSpace(parentName))
+            {
+                return parentName;
+            }
+        }
+
+        return Path.GetFileNameWithoutExtension(fi.Name);
+    }
+
+    /// <summary>
+    /// Read up to the first 4 KiB of the file and return the first
+    /// descriptive line — meaning a line that conveys actual prose, not a
+    /// markdown horizontal rule, JSON / YAML structural punctuation, or a
+    /// bare HTML/XML tag. Trimmed and capped at 120 chars. Returns
+    /// <see langword="null"/> on read failure or when the file has nothing
+    /// useful to surface.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Smoke testing on surfaced subtitles like <c>---</c> (YAML
+    /// front-matter delimiter / markdown HR) and <c>{</c> (JSON object
+    /// opener) as the first-line content of legitimate skill / agent files.
+    /// This implementation continues past those markers to find the first
+    /// line that has descriptive content.
+    /// </para>
+    /// <para>
+    /// YAML front-matter handling: when the file opens with <c>---</c>, we
+    /// scan the front-matter block for a <c>description:</c> or <c>name:</c>
+    /// field and prefer that as the subtitle. Falls back to the first
+    /// post-front-matter descriptive line.
+    /// </para>
+    /// </remarks>
+    private static string? ReadFirstNonEmptyLine(string path)
+    {
+        try
+        {
+            // Share write + delete, as EditableMemoryService.LoadDescription does: a background
+            // subtitle read must never lock out a writer. It did: this preview runs on every
+            // memory-editor refresh after a reload, reaches settings.json, and a save landing
+            // during it failed "being used by another process" — measured as ReloadHardeningTests'
+            // timing flake, the holder named by a first-chance stack capture.
+            using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using StreamReader reader = new(stream);
+            char[] buf = new char[4096];
+            int read = reader.Read(buf, 0, buf.Length);
+            if (read <= 0)
+            {
+                return null;
+            }
+
+            string text = new(buf, 0, read);
+
+            // Three states:
+            //   Normal           — looking for the first descriptive line.
+            //   MaybeFrontMatter — saw an opening "---" as the first non-empty
+            //                      content; speculatively capturing key/value
+            //                      pairs but ready to bail to Normal if the
+            //                      next non-key line proves this isn't actually
+            //                      YAML front-matter (just a markdown HR).
+            //   AfterFrontMatter — confirmed YAML front-matter has closed; scan
+            //                      body for a descriptive line UNLESS we already
+            //                      captured a description / name to return.
+            const int Normal = 0;
+            const int MaybeFrontMatter = 1;
+            const int AfterFrontMatter = 2;
+            int state = Normal;
+            string? frontMatterDescription = null;
+            string? frontMatterName = null;
+
+            foreach (string rawLine in text.Split('\n'))
+            {
+                string line = rawLine.Trim('\r', ' ', '\t');
+                if (line.Length == 0)
+                {
+                    continue;
+                }
+
+                if (state == Normal)
+                {
+                    // Opening "---" is ambiguous: YAML front-matter delimiter
+                    // OR a markdown horizontal rule.  Defer the decision —
+                    // see MaybeFrontMatter below.
+                    if (line == "---")
+                    {
+                        state = MaybeFrontMatter;
+                        continue;
+                    }
+
+                    if (IsNoiseLine(line))
+                    {
+                        continue;
+                    }
+
+                    string trimmed = line.TrimStart('#').Trim();
+                    if (trimmed.Length == 0 || IsNoiseLine(trimmed))
+                    {
+                        continue;
+                    }
+
+                    return Cap(trimmed);
+                }
+
+                if (state == MaybeFrontMatter)
+                {
+                    // Closing front-matter delimiter.
+                    if (line == "---" || line == "...")
+                    {
+                        state = AfterFrontMatter;
+                        if (!string.IsNullOrEmpty(frontMatterDescription))
+                        {
+                            return Cap(frontMatterDescription!);
+                        }
+
+                        if (!string.IsNullOrEmpty(frontMatterName))
+                        {
+                            return Cap(frontMatterName!);
+                        }
+
+                        continue;
+                    }
+
+                    // Inside the block, look for `key: value` lines; capture
+                    // description / name (later occurrences win, matching
+                    // typical YAML semantics for duplicate keys).
+                    int colon = line.IndexOf(':');
+                    if (colon > 0)
+                    {
+                        string key = line[..colon].Trim().ToLowerInvariant();
+                        string val = line[(colon + 1)..].Trim().Trim('"', '\'');
+                        if (val.Length > 0)
+                        {
+                            if (key == "description")
+                            {
+                                frontMatterDescription = val;
+                            }
+                            else if (key == "name")
+                            {
+                                frontMatterName = val;
+                            }
+                        }
+
+                        continue;
+                    }
+
+                    // Non-key-value, non-delimiter line: this WASN'T actually
+                    // YAML front-matter — the opening "---" was a markdown
+                    // horizontal rule.  Treat THIS line as the first
+                    // descriptive content and switch to Normal state.
+                    state = Normal;
+                    if (IsNoiseLine(line))
+                    {
+                        continue;
+                    }
+
+                    string trimmedAfterHr = line.TrimStart('#').Trim();
+                    if (trimmedAfterHr.Length == 0 || IsNoiseLine(trimmedAfterHr))
+                    {
+                        continue;
+                    }
+
+                    return Cap(trimmedAfterHr);
+                }
+
+                // AfterFrontMatter: same scan as Normal, but the front-matter
+                // had no description/name (otherwise we would have returned).
+                if (IsNoiseLine(line))
+                {
+                    continue;
+                }
+
+                string bodyTrimmed = line.TrimStart('#').Trim();
+                if (bodyTrimmed.Length == 0 || IsNoiseLine(bodyTrimmed))
+                {
+                    continue;
+                }
+
+                return Cap(bodyTrimmed);
+            }
+
+            // EOF inside MaybeFrontMatter without a closing delimiter and
+            // without captured fields → genuinely unparseable; return null.
+            if (frontMatterDescription is not null)
+            {
+                return Cap(frontMatterDescription);
+            }
+
+            if (frontMatterName is not null)
+            {
+                return Cap(frontMatterName);
+            }
+
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Lines that don't make useful subtitles in their own right — markdown
+    /// horizontal rules, bare JSON / YAML / HTML structural punctuation,
+    /// blank dividers, etc.
+    /// </summary>
+    private static bool IsNoiseLine(string line)
+    {
+        // Markdown horizontal rules: --- / *** / ___ (or runs thereof).
+        if (line.Length <= 8 && line.All(c => c is '-' or '*' or '_' or ' '))
+        {
+            return line.Any(c => c is '-' or '*' or '_');
+        }
+
+        // Bare structural punctuation a JSON / array / HTML / fenced-code line
+        // would start with. Continue past them to find descriptive content.
+        if (line is "{" or "}" or "[" or "]" or "{}" or "[]")
+        {
+            return true;
+        }
+
+        if (line.StartsWith("```", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        // Bare opening tags like "<html>" / "<!DOCTYPE html>" — single tag
+        // and nothing else.
+        if (line.StartsWith('<') && line.EndsWith('>')
+                                 && !line.Contains(' ') && line.Length < 40)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static string Cap(string s)
+    {
+        return s.Length > 120 ? s[..120] + "…" : s;
+    }
+}

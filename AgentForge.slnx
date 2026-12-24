@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AgentForge.Abstractions/AgentForge.Abstractions.csproj" />
+    <Project Path="src/AgentForge.Artifacts/AgentForge.Artifacts.csproj" />
+    <Project Path="src/AgentForge.AvaloniaUI.Shell/AgentForge.AvaloniaUI.Shell.csproj" />
+    <Project Path="src/AgentForge.Core/AgentForge.Core.csproj" />
+    <Project Path="src/AgentForge.Sdk.Raw/AgentForge.Sdk.Raw.csproj" />
+    <Project Path="src/AgentForge.Sdk/AgentForge.Sdk.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AgentForge.Artifacts.Tests/AgentForge.Artifacts.Tests.csproj" />
+    <Project Path="tests/AgentForge.AvaloniaUI.Shell.Tests/AgentForge.AvaloniaUI.Shell.Tests.csproj" />
+    <Project Path="tests/AgentForge.Core.Tests/AgentForge.Core.Tests.csproj" />
+    <Project Path="tests/AgentForge.Sdk.Tests/AgentForge.Sdk.Tests.csproj" />
+    <Project Path="tests/AgentForge.Tests/AgentForge.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>Bennewitz.Ninja.AgentForge.Sdk.Tests</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- The product that is not Claude, for the neutral engines' tests (plans/00008 step 5).
+             LINKED, like the grants above, so Core's and Sdk's tests share one definition. -->
+        <Compile Include="../Shared/NeutralTestProduct.cs" Link="Shared/NeutralTestProduct.cs"/>
+        <Compile Include="../Shared/NeutralTestArtifactLayout.cs" Link="Shared/NeutralTestArtifactLayout.cs"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- AgentForge.Sdk → AgentForge.Core is transitive, so the Sdk tests
+             can also reach Core types like AgentForge.Core.Backup.JsonRedactor.
+             The cross-project parity test (SensitiveKeysParityTests) exercises
+             both classifiers in a single suite. -->
+        <ProjectReference Include="..\..\src\AgentForge.Sdk\AgentForge.Sdk.csproj"/>
+        <!-- Deliberately NO reference to any ClaudeForge.* project. This project
+             tests the product-neutral SDK, so it must be buildable without either
+             product; tests that need a live client use the local TestConfigClient.
+             Claude-domain tests live in tests/ClaudeForge.Sdk.Claude.Tests. -->
+    </ItemGroup>
+</Project>
