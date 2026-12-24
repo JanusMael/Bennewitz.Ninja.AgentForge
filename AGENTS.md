@@ -37,7 +37,7 @@ comments to `plans/00008`, `plans/00010` or `plans/00011` are to ClaudeForge's p
 | Versions are pinned centrally | Two projects drift to different versions of one dependency | `Directory.Packages.props` |
 | Nothing under `src/` names an agent product, embeds its data or builds its scope ladder | Another agent's app inherits Claude's rules | `ProductNeutralityTests`, in `AgentForge.AvaloniaUI.Shell.Tests`; its list of persisted strings is the only exemption |
 | `AgentForge.Sdk` exposes no JSON type | Its consumers come to depend on a serializer's types | `BNCQ1002` in the build; `BNAQ1002` in `AssemblyQualityTests` |
-| Nothing under `src/` references `AgentForge.Sdk.Raw` | The JSON it exposes reaches consumers who did not ask for it | Review. ⚠ No test here |
+| Nothing under `src/` references `AgentForge.Sdk.Raw` | The JSON it exposes reaches consumers who did not ask for it | `RawReferenceTests` |
 | The public surface matches its baselines | A breaking change ships unnoticed | `PublicSurfaceBaselineTests`, against `PublicSurface/*.txt` |
 | Internals are granted outside this repository only to the ClaudeForge test assemblies in `tests/Shared/AgentForgeExternalFriends.cs` | A product compiles against members no baseline or version covers | `ExternalGrantsTests`; `BNAQ1005` in `AssemblyQualityTests` |
 | A dependency pin is never above ClaudeForge's | ClaudeForge's restore fails with `NU1605`. A raise here is the same raise there | Review; ClaudeForge's build |

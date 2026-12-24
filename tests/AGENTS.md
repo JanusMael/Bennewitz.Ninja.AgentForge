@@ -5,7 +5,7 @@ executable that is never packed.
 
 | Project | What it covers |
 |---|---|
-| `AgentForge.Tests` | Packaging: the package lists, the trimmable mark and the external grants |
+| `AgentForge.Tests` | Packaging: the package lists, the trimmable mark, the external grants and who references `AgentForge.Sdk.Raw` |
 | `AgentForge.Artifacts.Tests` | Resolution order |
 | `AgentForge.Core.Tests` | The engines, and restoring the frozen backup archives |
 | `AgentForge.Sdk.Tests` | The typed client |

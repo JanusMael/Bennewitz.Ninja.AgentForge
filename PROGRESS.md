@@ -20,6 +20,11 @@ The import from ClaudeForge (its `plans/00011`, step 5):
 - Targets `net10.0`, not the template's `net11.0`, because ClaudeForge is on .NET 10 and a `net10.0`
   project cannot use a `net11.0` library. It moves after ClaudeForge does.
 
+Since the import:
+
+- `RawReferenceTests` holds that nothing under `src/` references `AgentForge.Sdk.Raw`. ClaudeForge's
+  `AssemblyLayeringTests` checked that, and it did not move.
+
 ### What was carried from ClaudeForge's build
 
 | From ClaudeForge | Here |
@@ -55,8 +60,6 @@ CodeQuality on the tests, find nothing, so no suppression was added.
 1. Create the GitHub repository and push `main` (maintainer).
 2. In each `.csproj`, rewrite the `Description`, which nuget.org shows. Several name ClaudeForge,
    OpenCodeForge or a test that lives in ClaudeForge. Add `PackageTags`.
-   In the same change, add a test that nothing under `src/` references `AgentForge.Sdk.Raw`, by
-   project or by package. ClaudeForge's `AssemblyLayeringTests` checked that, and it did not move.
 3. `repo-conventions apply`, then `check --admin` (maintainer).
 4. One trusted-publishing policy, `Bennewitz.Ninja.AgentForge.*`, and the `NUGET_USER` variable
    (maintainer). See `docs/publishing.md`.
