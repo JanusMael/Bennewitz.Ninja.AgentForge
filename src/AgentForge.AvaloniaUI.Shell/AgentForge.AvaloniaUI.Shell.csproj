@@ -18,17 +18,8 @@
         <RootNamespace>Bennewitz.Ninja.AgentForge.AvaloniaUI.Shell</RootNamespace>
         <AssemblyName>AgentForge.AvaloniaUI.Shell</AssemblyName>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-        <Description>
-            The product-neutral half of the desktop shell: chrome and services a
-            configuration editor needs regardless of which agent product it edits.
-            Phase 5 of the OpenCodeForge plan moves pieces here in slices, each
-            parameterised on the way through rather than merely relocated.
-
-            Nothing here may name a product. The rule is enforced, not merely
-            documented: AssemblyLayeringTests fails the build if any AgentForge.*
-            project gains a reference to ClaudeForge.* or OpenCode.*, checking both
-            the ProjectReference graph and the compiled assembly references.
-        </Description>
+        <Description>View-models for an Avalonia desktop app that edits an AI coding agent's configuration: navigation and deep links, settings pages, search, the save preview, backup and restore, and status. Contains no views, and names no agent: the application supplies both.</Description>
+        <PackageTags>ai-agents;configuration;settings;avalonia;mvvm;viewmodels</PackageTags>
     </PropertyGroup>
 
 

@@ -1,5 +1,8 @@
 # AGENTS.md — workspace, scope, and dirty-tracking semantics
 
+> ⚠ Written before this code left ClaudeForge. A path under `ClaudeForge` below is in
+> [that repository](https://github.com/JanusMael/ClaudeForge), and so is `AssemblyLayeringTests`.
+
 > Sidecar to the root [`AGENTS.md`](../../../AGENTS.md). Scope: the in-memory
 > domain model in `src/AgentForge.Core/Settings/`. No Avalonia, no UI — every
 > contract here is testable from `tests/AgentForge.Core.Tests/`.
@@ -292,7 +295,7 @@ The only writes happen in the constructor, `MarkClean()`, and `UpdateRoot()`.
 | Editor base class                        | `PropertyEditorViewModel`, package `Bennewitz.Ninja.ScopedEditors.ViewModels`                                                                                                                                                                                                                                                                                |
 | App-shim editor base                     | `src/ClaudeForge/ViewModels/Editors/PropertyEditorViewModel.cs`                                                                                                                                                                                                                                                                                    |
 | Top-level orchestration                  | `src/ClaudeForge/ViewModels/MainWindowViewModel.cs` (`OnAnyWorkspaceChanged`, `ComputeHasActualChanges`)                                                                                                                                                                                                                                           |
-| Compound-editor contract                 | [`src/ClaudeForge/ViewModels/Editors/AGENTS.md`](../../ClaudeForge/ViewModels/Editors/AGENTS.md)                                                                                                                                                                                                                                                   |
+| Compound-editor contract                 | [`src/ClaudeForge/ViewModels/Editors/AGENTS.md`](https://github.com/JanusMael/ClaudeForge/blob/main/src/ClaudeForge/ViewModels/Editors/AGENTS.md)                                                                                                                                                                                                                                                   |
 | Backup / restore strategy                | `src/AgentForge.Core/Backup/BackupEngine.cs` — `ShouldSkipHomeSubdir` excludes `backups/`, `cache/`, `downloads/`, `statsig/`, `shell-snapshots/`, `local/` always; `projects/` only in non-Full modes. Add new exclusions there and add a matching `CreateAsync_ExcludesXxx` test in `tests/ClaudeForge.Sdk.Claude.Tests/Backup/BackupEngineTests.cs`, where the tests of Claude's skip list live; the engine's own skipping is tested on the neutral product in `tests/AgentForge.Core.Tests/Backup/NeutralProductBackupTests.cs`. |
 
 ---

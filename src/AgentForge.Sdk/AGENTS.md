@@ -1,5 +1,8 @@
 # AgentForge.Sdk — Agent Operational Guide
 
+> ⚠ Written before this code left ClaudeForge. A path under `ClaudeForge` below is in
+> [that repository](https://github.com/JanusMael/ClaudeForge), and so is `AssemblyLayeringTests`.
+
 Cross-file invariants and "if you do X also touch Y" rules for the SDK layer.
 Read alongside the root [`AGENTS.md`](../../AGENTS.md).
 
@@ -7,7 +10,7 @@ Read alongside the root [`AGENTS.md`](../../AGENTS.md).
 > never reference `ClaudeForge.*` or `OpenCode.*` — `AssemblyLayeringTests` enforces
 > it against both the `.csproj` files and the compiled reference tables. The
 > Claude-only half of the SDK lives in
-> [`src/ClaudeForge.Sdk.Claude`](../ClaudeForge.Sdk.Claude/AGENTS.md) and depends on
+> [`src/ClaudeForge.Sdk.Claude`](https://github.com/JanusMael/ClaudeForge/blob/main/src/ClaudeForge.Sdk.Claude/AGENTS.md) and depends on
 > this one, never the reverse. Before adding anything here, ask whether a second
 > agent tool could implement it; if not, it belongs in a product assembly.
 

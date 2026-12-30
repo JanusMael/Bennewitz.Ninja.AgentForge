@@ -18,18 +18,8 @@
         <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
         <RootNamespace>Bennewitz.Ninja.AgentForge.Core</RootNamespace>
         <AssemblyName>AgentForge.Core</AssemblyName>
-        <Description>
-            The product-neutral engines an agent-configuration app is built on: JSON Schema
-            loading and validation with a network-first resolution chain and a disk cache,
-            the layered settings workspace, the backup and restore engine, artifact profiles
-            and the model catalog, platform path resolution, and the update check.
-
-            Knows about no agent. Every product-shaped answer — which files, which scopes,
-            which schema — arrives as a descriptor from the host.
-
-            Invariant: AgentForge.* must never reference ClaudeForge.* or OpenCode.*.
-            AssemblyLayeringTests enforces it.
-        </Description>
+        <Description>The engines for editing an AI coding agent's configuration: layered JSON and JSONC settings that keep their comments, JSON Schema loading and validation with a disk cache, backup and restore, platform paths, and an update check. Names no agent: the application supplies its files, scopes and schemas.</Description>
+        <PackageTags>ai-agents;configuration;settings;json-schema;jsonc;backup</PackageTags>
     </PropertyGroup>
 
 
