@@ -14,6 +14,24 @@ released.
 
 `AgentForge.Sdk/AGENTS.md` and `AgentForge.Core/Settings/AGENTS.md` cover what is particular to those.
 
+## Before you change code here
+
+List the entries of the list that covers the change, then read the ones that bear on it. Much of what
+they hold builds, passes its tests and fails without a word.
+
+- **Before changing a view or a binding,** the
+  [Avalonia gotchas](https://github.com/JanusMael/Bennewitz.Ninja.Inspections/blob/main/docs/avalonia-gotchas.md):
+  `curl -fsSL https://raw.githubusercontent.com/JanusMael/Bennewitz.Ninja.Inspections/main/docs/avalonia-gotchas.md | grep -n '^### '`
+- **Before changing code that handles events, timers, tasks, files or Rx,** the
+  [resilience list](https://github.com/JanusMael/Bennewitz.Ninja.Inspections/blob/main/docs/exception-resilience.md):
+  `curl -fsSL https://raw.githubusercontent.com/JanusMael/Bennewitz.Ninja.Inspections/main/docs/exception-resilience.md | grep -n '^### '`
+
+Run in Bash, each command prints from GitHub and saves nothing. With `sed -n '<first>,<last>p'` in
+place of the `grep`, it prints an entry. Where the `grep` prints nothing, the file is a table of files:
+list the entries of those it names for what you are changing. A checkout of
+[Inspections](https://github.com/JanusMael/Bennewitz.Ninja.Inspections) serves as well. A tool that
+reads web pages does not: it answers with a summary, and cuts a long file short.
+
 ## Rules
 
 | Rule | Why | Guarded by |

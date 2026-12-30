@@ -29,6 +29,12 @@ Since the import:
   `HooksAccessor`, `MarketplacesAccessor`, `PermissionsAccessor` and `EnabledPluginsAccessor` change
   their `using` when it takes the package.
 
+- On GitHub since 2026-12-30, `main` pushed as it was built.
+- Each package has a `Description` written for nuget.org, naming no app, and `PackageTags`.
+- The family's sections on shared lessons are in `AGENTS.md` and `src/AGENTS.md` (Templates' `plans/00017`).
+  The one on tests that drive a UI is left out: no test here does. The two guides beside the code have a
+  `CLAUDE.md`, so that Claude Code loads them.
+
 ### What was carried from ClaudeForge's build
 
 | From ClaudeForge | Here |
@@ -61,18 +67,15 @@ CodeQuality on the tests, find nothing, so no suppression was added.
 
 ## Next
 
-1. Create the GitHub repository and push `main` (maintainer).
-2. In each `.csproj`, rewrite the `Description`, which nuget.org shows. Several name ClaudeForge,
-   OpenCodeForge or a test that lives in ClaudeForge. Add `PackageTags`.
-3. `repo-conventions apply`, then `check --admin` (maintainer).
-4. One trusted-publishing policy, `Bennewitz.Ninja.AgentForge.*`, and the `NUGET_USER` variable
+1. `repo-conventions apply`, then `check --admin` (maintainer).
+2. One trusted-publishing policy, `Bennewitz.Ninja.AgentForge.*`, and the `NUGET_USER` variable
    (maintainer). See `docs/publishing.md`.
-5. The first release (maintainer). Its version must be later than `2026.4.1221`, or one version would
+3. The first release (maintainer). Its version must be later than `2026.4.1221`, or one version would
    exist on two feeds with different bytes. `release-target.cs` reads nuget.org only, so this is
    checked by hand.
-6. ClaudeForge consumes the packages from nuget.org and removes its copy.
+4. ClaudeForge consumes the packages from nuget.org and removes its copy.
 
-⚠ Until step 6 is done, `src/AgentForge.*`, `tests/AgentForge.*` and `tests/Shared/` are frozen in
+⚠ Until step 4 is done, `src/AgentForge.*`, `tests/AgentForge.*` and `tests/Shared/` are frozen in
 ClaudeForge: a change to them is made here.
 
 ## Before the first release
@@ -83,6 +86,9 @@ ClaudeForge: a change to them is made here.
   to be renamed.
 
 ## Backlog
+
+**The guides in `src/AgentForge.Sdk` and `src/AgentForge.Core/Settings` still describe ClaudeForge's tree**:
+its tests, its grants and its view-models. Each says so at the top. Rewrite them for this repository.
 
 **Typed replacements for `AgentForge.Sdk.Raw`.** Each of its members, `GetScopeValue`,
 `GetEffectiveNode`, `ComputeEffectiveSnapshot`, `GetLayeredValueSnapshot`, `GetDirtyDocuments`,
